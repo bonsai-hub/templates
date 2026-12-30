@@ -26,6 +26,11 @@ jobs:
     env:
       ENV_CONTENT: ${{ secrets.ENV_CONTENT }}
     steps:
+      - name: DIAGNOSTIC temporaire
+        env:
+          CID: ${{ secrets.TS_OAUTH_CLIENT_ID }}
+          CSEC: ${{ secrets.TS_OAUTH_SECRET }}
+        run: echo "longueur client_id=${#CID} secret=${#CSEC}"
       - uses: tailscale/github-action@v2
         with:
           oauth-client-id: ${{ secrets.TS_OAUTH_CLIENT_ID }}
