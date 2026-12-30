@@ -1,12 +1,27 @@
-import 'reflect-metadata';
+import './instrumentation.js';
 import { NestFactory } from '@nestjs/core';
-import { AppModule } from './app.module';
-import { loadEnv } from './core/config/env';
+import { SwaggerModule } from '@nestjs/swagger';
+import { AppModule } from './app.module.js';
+import { configureApp } from './app.setup.js';
+import appConfig, { type AppConfig } from './core/config/app/app.config.js';
+import { buildOpenApiDocument } from './swagger.setup.js';
 
 async function bootstrap(): Promise<void> {
-  const env = loadEnv();
-  const app = await NestFactory.create(AppModule);
-  await app.listen(env.PORT);
+  const app = await NestFactory.create(AppModule, {
+    abortOnError: false,
+    bufferLogs: true,
+  });
+  configureApp(app);
+  app.enableShutdownHooks();
+
+  const config = app.get<AppConfig>(appConfig.KEY);
+
+  SwaggerModule.setup('swagger', app, buildOpenApiDocument(app));
+
+  await app.listen(config.port, config.host);
 }
 
-void bootstrap();
+void bootstrap().catch((error: unknown) => {
+  console.error("Erreur au démarrage de l'application :", error);
+  process.exit(1);
+});

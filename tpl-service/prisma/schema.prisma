@@ -1,8 +1,11 @@
+// Schéma Prisma du service. Le service a sa propre base PostgreSQL (une base par service).
+// Les modèles arrivent avec le premier module métier. Migrations : npm run prisma:migrate.
+
 generator client {
-  provider = "prisma-client-js"
+  provider = "prisma-client"
+  output   = "../src/core/prisma/generated"
 }
 
 datasource db {
   provider = "postgresql"
-  url      = env("DATABASE_URL")
 }

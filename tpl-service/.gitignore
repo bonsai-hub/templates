@@ -1,5 +1,14 @@
-node_modules
 dist
-coverage
+/node_modules
+/coverage
+*.tsbuildinfo
+
+# Client Prisma généré (npm run prisma:generate)
+/src/core/prisma/generated
+
+# Environnement local : jamais dans Git
 .env
+
+# Logs
 *.log
+npm-debug.log*
