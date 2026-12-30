@@ -7,13 +7,13 @@ on:
         type: string
         required: true
     secrets:
-      TS_OAUTH_CLIENT_ID:
-        required: true
-      TS_OAUTH_SECRET:
+      TS_AUTHKEY:
         required: true
       DEPLOY_SSH_KEY:
         required: true
       DEPLOY_HOST:
+        required: true
+      DEPLOY_HOST_FINGERPRINT:
         required: true
       DEPLOY_USER:
         required: true
@@ -26,18 +26,25 @@ jobs:
     env:
       ENV_CONTENT: ${{ secrets.ENV_CONTENT }}
     steps:
-      - uses: tailscale/github-action@v2
+      - name: Connexion au tailnet
+        uses: tailscale/github-action@v3
         with:
-          oauth-client-id: ${{ secrets.TS_OAUTH_CLIENT_ID }}
-          oauth-secret: ${{ secrets.TS_OAUTH_SECRET }}
-          tags: tag:ci
-      - name: Préparer la connexion SSH
+          authkey: ${{ secrets.TS_AUTHKEY }}
+      - name: Préparer la connexion SSH et vérifier bonsai
         env:
           DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          EXPECTED_FINGERPRINT: ${{ secrets.DEPLOY_HOST_FINGERPRINT }}
         run: |
           mkdir -p ~/.ssh
           printf '%s\n' "$DEPLOY_SSH_KEY" > ~/.ssh/id_ed25519
           chmod 600 ~/.ssh/id_ed25519
+          ssh-keyscan -t ed25519 "$DEPLOY_HOST" > ~/.ssh/known_hosts 2>/dev/null
+          ACTUAL=$(ssh-keygen -lf ~/.ssh/known_hosts | awk '{print $2}')
+          if [ "$ACTUAL" != "$EXPECTED_FINGERPRINT" ]; then
+            echo "Empreinte SSH de bonsai inattendue : $ACTUAL" >&2
+            exit 1
+          fi
       - name: Écrire le fichier d'environnement sur bonsai
         if: env.ENV_CONTENT != ''
         env:
@@ -45,7 +52,7 @@ jobs:
           DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
           DEPLOY_DIR: /opt/bonsai/${{ inputs.depot }}
         run: |
-          printf '%s\n' "$ENV_CONTENT" | ssh -o StrictHostKeyChecking=accept-new "$DEPLOY_USER@$DEPLOY_HOST" \
+          printf '%s\n' "$ENV_CONTENT" | ssh "$DEPLOY_USER@$DEPLOY_HOST" \
             "umask 077 && cat > $DEPLOY_DIR/.env"
       - name: Mettre à jour et démarrer la brique sur bonsai
         env:
@@ -53,5 +60,5 @@ jobs:
           DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
           DEPLOY_DIR: /opt/bonsai/${{ inputs.depot }}
         run: |
-          ssh -o StrictHostKeyChecking=accept-new "$DEPLOY_USER@$DEPLOY_HOST" \
+          ssh "$DEPLOY_USER@$DEPLOY_HOST" \
             "test -d $DEPLOY_DIR/.git || { echo 'Dépôt non cloné sur bonsai : voir le runbook 10.' >&2; exit 1; } && cd $DEPLOY_DIR && git pull --ff-only && docker compose up -d --build"
