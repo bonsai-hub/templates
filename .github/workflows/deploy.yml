@@ -26,6 +26,7 @@ jobs:
     env:
       ENV_CONTENT: ${{ secrets.ENV_CONTENT }}
     steps:
+      - uses: actions/checkout@v4
       - uses: tailscale/github-action@v2
         with:
           oauth-client-id: ${{ secrets.TS_OAUTH_CLIENT_ID }}
@@ -38,6 +39,15 @@ jobs:
           mkdir -p ~/.ssh
           printf '%s\n' "$DEPLOY_SSH_KEY" > ~/.ssh/id_ed25519
           chmod 600 ~/.ssh/id_ed25519
+      - name: Envoyer le dépôt sur bonsai
+        env:
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+          DEPLOY_DIR: /opt/bonsai/${{ inputs.depot }}
+        run: |
+          SSH="ssh -o StrictHostKeyChecking=accept-new $DEPLOY_USER@$DEPLOY_HOST"
+          $SSH "mkdir -p $DEPLOY_DIR"
+          tar --exclude=.git -czf - . | $SSH "tar -xzf - -C $DEPLOY_DIR"
       - name: Écrire le fichier d'environnement sur bonsai
         if: env.ENV_CONTENT != ''
         env:
@@ -47,11 +57,11 @@ jobs:
         run: |
           printf '%s\n' "$ENV_CONTENT" | ssh -o StrictHostKeyChecking=accept-new "$DEPLOY_USER@$DEPLOY_HOST" \
             "umask 077 && cat > $DEPLOY_DIR/.env"
-      - name: Mettre à jour la brique sur bonsai
+      - name: Démarrer la brique sur bonsai
         env:
           DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
           DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
           DEPLOY_DIR: /opt/bonsai/${{ inputs.depot }}
         run: |
           ssh -o StrictHostKeyChecking=accept-new "$DEPLOY_USER@$DEPLOY_HOST" \
-            "cd $DEPLOY_DIR && git pull --ff-only && docker compose up -d --build"
+            "cd $DEPLOY_DIR && docker compose up -d --build"
