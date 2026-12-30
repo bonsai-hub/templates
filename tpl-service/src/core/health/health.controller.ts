@@ -1,14 +1,18 @@
-import { Controller, Get } from '@nestjs/common';
+import { Controller, Get, Inject } from '@nestjs/common';
 import { ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { ApiProblemResponses } from '../filters/api-problem-responses.decorator.js';
 import { DependencyUnavailableException } from '../filters/dependency-unavailable.exception.js';
+import appConfig, { type AppConfig } from '../config/app/app.config.js';
 import { DatabaseHealthIndicator } from './database.health-indicator.js';
 import { HealthResponseDto } from './health-response.dto.js';
 
 @ApiTags('health')
 @Controller('health')
 export class HealthController {
-  constructor(private readonly database: DatabaseHealthIndicator) {}
+  constructor(
+    private readonly database: DatabaseHealthIndicator,
+    @Inject(appConfig.KEY) private readonly app: AppConfig,
+  ) {}
 
   @Get()
   @ApiProblemResponses(503)
@@ -24,6 +28,6 @@ export class HealthController {
     if (database === 'down') {
       throw new DependencyUnavailableException({ database });
     }
-    return { status: 'ok', checks: { database } };
+    return { service: this.app.name, status: 'ok', checks: { database } };
   }
 }

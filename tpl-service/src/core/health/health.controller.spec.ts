@@ -1,5 +1,6 @@
 import { DependencyUnavailableException } from '../filters/dependency-unavailable.exception.js';
 import type { DatabaseHealthIndicator } from './database.health-indicator.js';
+import type { AppConfig } from '../config/app/app.config.js';
 import { HealthController } from './health.controller.js';
 
 function controllerWith(status: 'up' | 'down') {
@@ -7,6 +8,7 @@ function controllerWith(status: 'up' | 'down') {
   return {
     controller: new HealthController(
       indicator as unknown as DatabaseHealthIndicator,
+      { name: '__NOM__' } as AppConfig,
     ),
     indicator,
   };
@@ -17,6 +19,7 @@ describe('HealthController', () => {
     const { controller, indicator } = controllerWith('up');
 
     await expect(controller.check()).resolves.toEqual({
+      service: '__NOM__',
       status: 'ok',
       checks: { database: 'up' },
     });
