@@ -1,0 +1,11 @@
+# Vérification du code (format, lint, dépendances, build, tests). Ne déploie rien.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [develop, main]
+
+jobs:
+  ci:
+    uses: bonsai-hub/templates/.github/workflows/ci.yml@main
