@@ -16,7 +16,10 @@ describe('GET /health', () => {
     await app.close();
   });
 
-  it('répond ok', async () => {
-    await request(app.getHttpServer()).get('/health').expect(200).expect({ status: 'ok' });
+  it('répond ok avec le nom du service', async () => {
+    await request(app.getHttpServer())
+      .get('/health')
+      .expect(200)
+      .expect({ service: 'msrv-__NOM__', status: 'ok' });
   });
 });
