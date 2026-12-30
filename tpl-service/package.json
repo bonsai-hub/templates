@@ -9,6 +9,7 @@
     "format:check": "prettier --check .",
     "lint": "oxlint src test",
     "deps:check": "depcruise src --config .dependency-cruiser.cjs",
+    "audit": "npm audit --omit=dev --audit-level=high",
     "test": "vitest run",
     "test:e2e": "vitest run --config vitest.e2e.config.ts",
     "prisma:generate": "prisma generate"
