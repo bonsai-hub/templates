@@ -24,6 +24,8 @@ jobs:
     uses: bonsai-hub/templates/.github/workflows/deploy.yml@main
     with:
       depot: __NOM__
+      # Règle commune : les migrations sont appliquées à chaque déploiement, après le build et avant le démarrage.
+      avant_demarrage: docker compose run --rm --no-deps app node_modules/.bin/prisma migrate deploy
     secrets:
       TS_AUTHKEY: ${{ secrets.TS_AUTHKEY }}
       DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
