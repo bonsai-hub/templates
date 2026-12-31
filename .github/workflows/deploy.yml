@@ -6,6 +6,16 @@ on:
       depot:
         type: string
         required: true
+      avant_demarrage:
+        # Commande lancée sur bonsai après le build et avant le démarrage (ex. migrations).
+        type: string
+        required: false
+        default: ''
+      apres_demarrage:
+        # Commande lancée sur bonsai après le démarrage (ex. relance de la passerelle).
+        type: string
+        required: false
+        default: ''
     secrets:
       TS_AUTHKEY:
         required: true
@@ -61,4 +71,4 @@ jobs:
           DEPLOY_DIR: /opt/bonsai/${{ inputs.depot }}
         run: |
           ssh "$DEPLOY_USER@$DEPLOY_HOST" \
-            "test -d $DEPLOY_DIR/.git || { echo 'Dépôt non cloné sur bonsai : voir le runbook 10.' >&2; exit 1; } && cd $DEPLOY_DIR && git pull --ff-only && docker compose up -d --build"
+            "test -d $DEPLOY_DIR/.git || { echo 'Dépôt non cloné sur bonsai : voir le runbook 10.' >&2; exit 1; } && cd $DEPLOY_DIR && git pull --ff-only && docker compose build && ${{ inputs.avant_demarrage != '' && inputs.avant_demarrage || 'true' }} && docker compose up -d --build && ${{ inputs.apres_demarrage != '' && inputs.apres_demarrage || 'true' }}"
