@@ -16,7 +16,20 @@ on:
         type: string
         required: false
         default: ''
+      front_nom:
+        # Nom du front dans le registre (ex. monitoring). Vide = pas d'inscription.
+        type: string
+        required: false
+        default: ''
+      front_entree:
+        # Chemin du point d'entrée du front, relatif à la passerelle (ex. /monitoring/remoteEntry.json).
+        type: string
+        required: false
+        default: ''
     secrets:
+      REGISTRE_TOKEN:
+        # Jeton d'écriture du registre (secret d'organisation). Requis seulement si front_entree est renseigné.
+        required: false
       TS_AUTHKEY:
         required: true
       DEPLOY_SSH_KEY:
@@ -72,3 +85,17 @@ jobs:
         run: |
           ssh "$DEPLOY_USER@$DEPLOY_HOST" \
             "test -d $DEPLOY_DIR/.git || { echo 'Dépôt non cloné sur bonsai : voir le runbook 10.' >&2; exit 1; } && cd $DEPLOY_DIR && git pull --ff-only && docker compose build && ${{ inputs.avant_demarrage != '' && inputs.avant_demarrage || 'true' }} && docker compose up -d --build && ${{ inputs.apres_demarrage != '' && inputs.apres_demarrage || 'true' }}"
+      - name: Inscrire le front dans le registre
+        if: inputs.front_entree != ''
+        env:
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+          DEPLOY_DIR: /opt/bonsai/${{ inputs.depot }}
+          FRONT_NOM: ${{ inputs.front_nom }}
+          FRONT_ENTREE: ${{ inputs.front_entree }}
+          REGISTRE_TOKEN: ${{ secrets.REGISTRE_TOKEN }}
+        run: |
+          # Le jeton passe par l'entrée standard de ssh : il n'apparaît ni dans la commande ni dans les logs.
+          # La version vient du code déployé sur bonsai. La passerelle écoute en local sur 8080.
+          printf '%s\n' "$REGISTRE_TOKEN" | ssh "$DEPLOY_USER@$DEPLOY_HOST" \
+            "read -r TOKEN; cd $DEPLOY_DIR && VERSION=\$(sed -n 's/.*\"version\": *\"\([^\"]*\)\".*/\1/p' package.json | head -1) && curl -fsS -o /dev/null http://127.0.0.1:8080$FRONT_ENTREE && curl -fsS -X PUT -H \"Authorization: Bearer \$TOKEN\" -H 'Content-Type: application/json' -d \"{\\\"version\\\":\\\"\$VERSION\\\",\\\"entree\\\":\\\"$FRONT_ENTREE\\\"}\" http://127.0.0.1:8080/registre/fronts/$FRONT_NOM"
